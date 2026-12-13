@@ -929,6 +929,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <asp/fs/std.hpp>
 #include "BufferCore.hpp"
 #include "NovaCourse.hpp"
 
@@ -2013,7 +2014,7 @@ class CsvLog {
         if (m_out.is_open()) return;
         namespace fs = std::filesystem;
         std::error_code ec;
-        fs::path path = Mod::get()->getSaveDir() / "buffer-log.csv";
+        fs::path path = Mod::get()->getSaveDir().toStdPath() / "buffer-log.csv";
         bool fresh = true;
         if (fs::exists(path, ec)) {
             auto size = fs::file_size(path, ec);
@@ -2177,7 +2178,7 @@ struct LogConsole {
 class TrajectoryBufferSim {
     Ref<PlayerObject> m_simPlayer1;
     Ref<PlayerObject> m_simPlayer2;
-    gd::vector<GameObject*> m_scratch; // reused every sim step (no per-step allocation)
+    std::vector<GameObject*> m_scratch; // reused every sim step (no per-step allocation)
 
     // Clearance + moving hazards (v1.11)
     float  m_tickClr  = 1e9f;   // closest hazard in the current sim step (px)
@@ -2677,7 +2678,7 @@ public:
         m_routeFile.clear();
         if (!m_lvlKey.empty()) {
             std::error_code ec;
-            std::filesystem::path const dir = Mod::get()->getSaveDir() / "routes";
+            std::filesystem::path const dir = Mod::get()->getSaveDir().toStdPath() / "routes";
             std::filesystem::create_directories(dir, ec);
             m_routeFile = dir / (m_lvlKey + ".txt");
             std::ifstream in(m_routeFile);
@@ -5216,7 +5217,7 @@ public:
     }
     std::filesystem::path saveScanExport(std::string const& text) {
         std::error_code ec;
-        std::filesystem::path const dir = Mod::get()->getSaveDir() / "reports";
+        std::filesystem::path const dir = Mod::get()->getSaveDir().toStdPath() / "reports";
         std::filesystem::create_directories(dir, ec);
         long long const secs = std::chrono::duration_cast<std::chrono::seconds>(
                                    std::chrono::system_clock::now().time_since_epoch()).count();
@@ -7037,7 +7038,7 @@ public:
     // Called from the collision hook while simulating: only solid/hazard-type
     // objects are collided with; state-changing objects may end the lookahead
     // (see checkStateChange for exactly when).
-    gd::vector<GameObject*>& filterForSim(PlayerObject* player, gd::vector<GameObject*>* vec, int count) {
+    std::vector<GameObject*>& filterForSim(PlayerObject* player, std::vector<GameObject*>* vec, int count) {
         m_scratch.clear();
         if (!vec) return m_scratch;
         int const n = std::min<int>(count, static_cast<int>(vec->size()));
@@ -7119,7 +7120,7 @@ public:
     // its loaded sections): run it with just the mod's own nearby objects.
     void extraCollisions(PlayLayer* pl, PlayerObject* p, float dt) {
         if (m_rayObjs.empty() || (m_passPlayer == p && m_passStep == m_simStepsTotal && m_passExtra)) return;
-        static gd::vector<GameObject*> none;
+        static std::vector<GameObject*> none;
         none.clear();
         pl->collisionCheckObjects(p, &none, 0, dt);
     }
@@ -7186,7 +7187,7 @@ public:
 
     // Real game, P1's collision step: sample every hazard near you so moving
     // ones get a velocity. Pointers are only used as keys.
-    void sampleMovers(PlayLayer* pl, PlayerObject* player, gd::vector<GameObject*>* vec, int count) {
+    void sampleMovers(PlayLayer* pl, PlayerObject* player, std::vector<GameObject*>* vec, int count) {
         // Off since 1.26.0: it logged every nearby spike / orb on every physics
         // step (240x a second) and in practice never predicted anything
         // ("moving hazards: 0 tests predicted them") - pure CPU each frame.
@@ -7269,7 +7270,7 @@ public:
             file = fmt::format("local-{:08x}.txt", h);
         }
         std::error_code ec;
-        fs::path const dir = Mod::get()->getSaveDir() / "spots";
+        fs::path const dir = Mod::get()->getSaveDir().toStdPath() / "spots";
         fs::create_directories(dir, ec);
         m_spotFile = dir / file;
         std::ifstream in(m_spotFile, std::ios::binary);
@@ -12342,18 +12343,18 @@ $on_mod(Loaded) {
     {
         namespace fs = std::filesystem;
         auto* mod = Mod::get();
-        fs::path const now = mod->getSaveDir();
+        fs::path const now = mod->getSaveDir().toStdPath();
         fs::path const old = now.parent_path() / "alquerez.inputbuffer";
         std::error_code ec;
         if (!mod->getSavedValue<bool>("migrated-from-inputbuffer", false) && fs::exists(old, ec)) {
-            if (auto r = geode::utils::file::readJson(old / "saved.json"); r.isOk() && r.unwrap().isObject()) {
+            if (auto r = asp::fs::Path::fromStdPath(old / "saved.json"); r.isOk() && r.unwrap().isObject()) {
                 auto& box = mod->getSaveContainer();
                 for (auto const& v : r.unwrap()) {
                     auto const key = v.getKey();
                     if (key && !box.contains(*key)) box[*key] = v;
                 }
             }
-            if (auto r = geode::utils::file::readJson(old / "settings.json"); r.isOk() && r.unwrap().isObject()) {
+            if (auto r = asp::fs::Path::fromStdPath(old / "settings.json"); r.isOk() && r.unwrap().isObject()) {
                 for (auto const& v : r.unwrap()) {
                     auto const key = v.getKey();
                     if (!key || !mod->hasSetting(*key)) continue;
@@ -12533,7 +12534,7 @@ class $modify(BufEffectGameObject, EffectGameObject) {
         (void)self.setHookPriority("EffectGameObject::triggerObject", -1000000);
     }
 
-    void triggerObject(GJBaseGameLayer* p0, int p1, const gd::vector<int>* p2) {
+    void triggerObject(GJBaseGameLayer* p0, int p1, const std::vector<int>* p2) {
         if (s_sim.isSimulating()) return;
         EffectGameObject::triggerObject(p0, p1, p2);
     }
@@ -12719,7 +12720,7 @@ class $modify(BufBaseGameLayer, GJBaseGameLayer) {
         GJBaseGameLayer::handleButton(down, button, isPlayer1);
     }
 
-    void collisionCheckObjects(PlayerObject* player, gd::vector<GameObject*>* vec, int objectsCount, float dt) {
+    void collisionCheckObjects(PlayerObject* player, std::vector<GameObject*>* vec, int objectsCount, float dt) {
         if (s_sim.isSimulating()) {
             auto& filtered = s_sim.filterForSim(player, vec, objectsCount);
             GJBaseGameLayer::collisionCheckObjects(player, &filtered, static_cast<int>(filtered.size()), dt);
