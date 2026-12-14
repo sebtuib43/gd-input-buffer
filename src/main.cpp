@@ -12366,14 +12366,14 @@ $on_mod(Loaded) {
         fs::path const old = now.parent_path() / "alquerez.inputbuffer";
         std::error_code ec;
         if (!mod->getSavedValue<bool>("migrated-from-inputbuffer", false) && fs::exists(old, ec)) {
-            if (auto r = asp::fs::Path::fromStdPath(old / "saved.json"); r.isOk() && r.unwrap().isObject()) {
+            if (auto r = geode::utils::file::readJson(asp::fs::Path::fromStdPath(old / "saved.json")); r.isOk() && r.unwrap().isObject()) {
                 auto& box = mod->getSaveContainer();
                 for (auto const& v : r.unwrap()) {
                     auto const key = v.getKey();
                     if (key && !box.contains(*key)) box[*key] = v;
                 }
             }
-            if (auto r = asp::fs::Path::fromStdPath(old / "settings.json"); r.isOk() && r.unwrap().isObject()) {
+            if (auto r = geode::utils::file::readJson(asp::fs::Path::fromStdPath(old / "settings.json")); r.isOk() && r.unwrap().isObject()) {
                 for (auto const& v : r.unwrap()) {
                     auto const key = v.getKey();
                     if (!key || !mod->hasSetting(*key)) continue;
