@@ -2683,7 +2683,10 @@ public:
         m_routeFile.clear();
         if (!m_lvlKey.empty()) {
             std::error_code ec;
-            std::filesystem::path const dir = Mod::get()->getSaveDir().toStdPath() / "routes";
+            auto saveDir = Mod::get()->getSaveDir().toStdPath();
+            if (!saveDir) return;
+
+            std::filesystem::path const dir = saveDir.unwrap() / "routes";
             std::filesystem::create_directories(dir, ec);
             m_routeFile = dir / (m_lvlKey + ".txt");
             std::ifstream in(m_routeFile);
