@@ -5226,12 +5226,12 @@ public:
     std::filesystem::path saveScanExport(std::string const& text) {
         std::error_code ec;
         auto reportsDir = Mod::get()->getSaveDir().toStdPath();
-        if (!reportsDir) return;
+        if (!reportsDir) return {};
 
         std::filesystem::path const dir = reportsDir.unwrap() / "reports";
         std::filesystem::create_directories(dir, ec);
         long long const secs = std::chrono::duration_cast<std::chrono::seconds>(
-                                   std::chrono::system_clock::now().time_since_epoch()).count();
+                               std::chrono::system_clock::now().time_since_epoch()).count();
         std::filesystem::path const file = dir / fmt::format("scan-{}-{}.txt", m_lvlKey.empty() ? "menu" : m_lvlKey, secs);
         std::ofstream o(file, std::ios::binary | std::ios::trunc);
         o << text;
@@ -5240,7 +5240,10 @@ public:
     bool hasLevel() const { return !m_lvlKey.empty() && PlayLayer::get(); }
     std::filesystem::path saveReport(std::string const& text) {
         std::error_code ec;
-        std::filesystem::path const dir = Mod::get()->getSaveDir() / "reports";
+        auto reportsDir = Mod::get()->getSaveDir().toStdPath();
+        if (!reportsDir) return {};
+
+        std::filesystem::path const dir = reportsDir.unwrap() / "reports";
         std::filesystem::create_directories(dir, ec);
         auto const now = std::chrono::system_clock::now().time_since_epoch();
         long long const secs = std::chrono::duration_cast<std::chrono::seconds>(now).count();
@@ -7281,7 +7284,10 @@ public:
             file = fmt::format("local-{:08x}.txt", h);
         }
         std::error_code ec;
-        fs::path const dir = Mod::get()->getSaveDir().toStdPath() / "spots";
+        auto saveDir = Mod::get()->getSaveDir().toStdPath();
+        if (!saveDir) return;
+
+        fs::path const dir = saveDir.unwrap() / "spots";
         fs::create_directories(dir, ec);
         m_spotFile = dir / file;
         std::ifstream in(m_spotFile, std::ios::binary);
