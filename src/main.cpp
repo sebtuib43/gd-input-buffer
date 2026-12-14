@@ -5225,7 +5225,10 @@ public:
     }
     std::filesystem::path saveScanExport(std::string const& text) {
         std::error_code ec;
-        std::filesystem::path const dir = Mod::get()->getSaveDir().toStdPath() / "reports";
+        auto reportsDir = Mod::get()->getSaveDir().toStdPath();
+        if (!reportsDir) return;
+
+        std::filesystem::path const dir = reportsDir.unwrap() / "reports";
         std::filesystem::create_directories(dir, ec);
         long long const secs = std::chrono::duration_cast<std::chrono::seconds>(
                                    std::chrono::system_clock::now().time_since_epoch()).count();
