@@ -12362,7 +12362,7 @@ $on_mod(Loaded) {
     {
         namespace fs = std::filesystem;
         auto* mod = Mod::get();
-        fs::path const now = mod->getSaveDir().toStdPath();
+        fs::path const now = mod->getSaveDir().toStdPath().unwrap();
         fs::path const old = now.parent_path() / "alquerez.inputbuffer";
         std::error_code ec;
         if (!mod->getSavedValue<bool>("migrated-from-inputbuffer", false) && fs::exists(old, ec)) {
