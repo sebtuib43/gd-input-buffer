@@ -2014,7 +2014,12 @@ class CsvLog {
         if (m_out.is_open()) return;
         namespace fs = std::filesystem;
         std::error_code ec;
-        fs::path path = Mod::get()->getSaveDir().toStdPath() / "buffer-log.csv";
+        
+        auto saveDir = Mod::get()->getSaveDir().toStdPath();
+        if (!saveDir) return;
+
+        fs::path path = saveDir.unwrap() / "buffer-log.csv";
+        
         bool fresh = true;
         if (fs::exists(path, ec)) {
             auto size = fs::file_size(path, ec);
