@@ -11607,7 +11607,8 @@ protected:
             auto const file = s_sim.saveReport(text);
             bool const copied = geode::utils::clipboard::write(text);
 #ifdef GEODE_IS_DESKTOP
-            (void)geode::utils::file::openFolder(file.parent_path());
+            auto parentFolder = file.parent_path().string();
+            (void)geode::utils::file::openFolder(asp::fs::PathView(parentFolder));
 #endif
             Notification::create(fmt::format("Report saved{} - {}", copied ? " and copied" : "", file.filename().string()),
                                  NotificationIcon::None, 2.5f)->show();
@@ -11638,8 +11639,9 @@ protected:
             auto const file = s_sim.saveScanExport(text);
             bool const copied = geode::utils::clipboard::write(text);
 #ifdef GEODE_IS_DESKTOP
-            (void)geode::utils::file::openFolder(file.parent_path());
-#endif
+            auto parentFolder2 = file.parent_path().string();
+            (void)geode::utils::file::openFolder(asp::fs::PathView(parentFolder2));
+    #endif
             Notification::create(fmt::format("Scan saved{} - {}", copied ? " and copied" : "", file.filename().string()),
                                  NotificationIcon::None, 2.5f)->show();
         });
