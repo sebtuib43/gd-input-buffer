@@ -9712,7 +9712,7 @@ void sendOnlinePing() {
     req.bodyJSON(matjson::makeObject({{"id", onlineId()},
                                       {"version", Mod::get()->getVersion().toVString()},
                                       {"platform", std::string(GEODE_PLATFORM_SHORT_IDENTIFIER)}}));
-    req.timeout(std::chrono::seconds(10));
+    req.timeout(asp::Duration::fromSecs(10));
     async::spawn(req.post(std::string(ONLINE_URL) + "/ping"), [](web::WebResponse res) {
         if (!res.ok()) return;
         auto j = res.json();
@@ -9732,7 +9732,7 @@ void sendOnlinePing() {
 void fetchOnlineStats() {
     if (!onlineEnabled()) { s_online = OnlineStats{}; return; }
     web::WebRequest req;
-    req.timeout(std::chrono::seconds(10));
+    req.timeout(asp::Duration::fromSecs(10));
     async::spawn(req.get(std::string(ONLINE_URL) + "/stats"), [](web::WebResponse res) {
         if (!res.ok()) return;
         auto j = res.json();
@@ -9756,7 +9756,7 @@ void sendOnlineBye() {
     s_onlineBye = true;
     web::WebRequest req;
     req.bodyJSON(matjson::makeObject({{"id", onlineId()}}));
-    req.timeout(std::chrono::seconds(2));
+    req.timeout(asp::Duration::fromSecs(2));
     (void)req.postSync(std::string(ONLINE_URL) + "/bye");
 }
 bool s_onlineNow = false;    // set: fetch the totals right away (the window just opened)
